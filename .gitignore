@@ -1,0 +1,37 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Data & Model Artifacts
+data/raw/**/*.csv
+data/raw/**/*.json
+data/processed/**/*.parquet
+data/processed/**/*.json
+data/**/*.db
+data/**/*.duckdb
+models/artifacts/*.joblib
+models/artifacts/*.pt
+models/artifacts/*.json
+
+# Environment
+.env
+.env.local
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/*.tsbuildinfo
+
+# OS / IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
