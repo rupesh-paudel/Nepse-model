@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "NEPSE Quant Terminal | Market Prediction & Microstructure Analytics",
+  title: "NEPSE Smart Investor | Simple Stock Guide & Investment Planner",
   description:
-    "Institutional quantitative analytics, Smart Money floorsheet tracking, TreeSHAP explainability, and NEPSE T+2 backtesting terminal.",
+    "Easy-to-understand NEPSE stock guide with stock-specific buy/sell plans, real broker/DP/CGT fee calculation, and historical track records.",
 };
 
 export default function RootLayout({
@@ -13,8 +13,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="dark">
-      <body className="min-h-screen bg-[#060911] text-slate-100 antialiased selection:bg-sky-500/30 selection:text-sky-200">
+    <html lang="en">
+      <body className="min-h-screen bg-slate-50 text-slate-900 antialiased selection:bg-emerald-100 selection:text-emerald-900">
         {children}
       </body>
     </html>

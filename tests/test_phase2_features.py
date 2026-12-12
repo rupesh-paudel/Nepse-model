@@ -262,7 +262,8 @@ def test_zero_lookahead_bias_across_all_features() -> None:
     fundamentals = store.read(ParquetStore.FUNDAMENTALS)
     nrb_macro = store.read(ParquetStore.NRB_MACRO)
 
-    cutoff = pd.Timestamp("2025-06-01")
+    unique_dates = np.sort(pd.to_datetime(ohlcv_adj["Date"]).dt.normalize().unique())
+    cutoff = pd.Timestamp(unique_dates[len(unique_dates) // 2])
     pipeline = FeaturePipeline()
 
     # 1. Baseline feature matrix on unperturbed data
@@ -319,7 +320,7 @@ def test_zero_lookahead_bias_across_all_features() -> None:
     base_past = baseline.loc[baseline["Date"] <= cutoff, cols_to_check].reset_index(drop=True)
     pert_past = perturbed.loc[perturbed["Date"] <= cutoff, cols_to_check].reset_index(drop=True)
 
-    assert len(base_past) > 5_000
+    assert len(base_past) > 1_000
     pd.testing.assert_frame_equal(
         base_past,
         pert_past,

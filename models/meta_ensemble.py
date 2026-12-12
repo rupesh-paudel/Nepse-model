@@ -192,6 +192,17 @@ class CalibratedMetaEnsemble:
         X_meta = self.build_meta_features(probs_lgb, probs_xgb, probs_seq, regime_df)
         y_int = y.astype(np.int64)
 
+        uniq, counts = np.unique(y_int, return_counts=True)
+        min_count = int(counts.min()) if len(counts) > 0 else 0
+        eff_cv = min(self.cv_folds, min_count)
+
+        if len(uniq) < 2 or eff_cv < 2:
+            # Extreme low-diversity slice: rely safely on the base-learner prior
+            self.pipeline = None
+            self._use_prior_only = True
+            return self
+
+        self._use_prior_only = False
         base_lr = LogisticRegression(
             C=self.regularization_c,
             class_weight="balanced",
@@ -201,7 +212,7 @@ class CalibratedMetaEnsemble:
         calibrated = CalibratedClassifierCV(
             estimator=base_lr,
             method=self.calibration_method,
-            cv=self.cv_folds,
+            cv=eff_cv,
         )
         pipe = Pipeline(
             steps=[
@@ -222,15 +233,25 @@ class CalibratedMetaEnsemble:
         regime_df: pd.DataFrame,
     ) -> MetaPredictionBundle:
         """Return calibrated ensemble probabilities, conviction scores, and return bounds."""
-        if self.pipeline is None:
-            raise RuntimeError("CalibratedMetaEnsemble must be fitted before predict.")
-
-        X_meta = self.build_meta_features(probs_lgb, probs_xgb, probs_seq, regime_df)
-        meta_probs = self.pipeline.predict_proba(X_meta).astype(np.float64)
         base_prior = 0.45 * probs_lgb + 0.40 * probs_xgb + 0.15 * probs_seq
 
-        w = self.residual_blend_weight
-        blended = w * meta_probs + (1.0 - w) * base_prior
+        if getattr(self, "_use_prior_only", False):
+            blended = base_prior
+        else:
+            if self.pipeline is None:
+                raise RuntimeError("CalibratedMetaEnsemble must be fitted before predict.")
+
+            X_meta = self.build_meta_features(probs_lgb, probs_xgb, probs_seq, regime_df)
+            raw_meta = self.pipeline.predict_proba(X_meta).astype(np.float64)
+            classes = getattr(self.pipeline, "classes_", np.arange(raw_meta.shape[1]))
+            meta_probs = np.zeros((len(X_meta), 3), dtype=np.float64)
+            for col_idx, cls_id in enumerate(classes):
+                c = int(cls_id)
+                if 0 <= c < 3:
+                    meta_probs[:, c] = raw_meta[:, col_idx]
+
+            w = self.residual_blend_weight
+            blended = w * meta_probs + (1.0 - w) * base_prior
         probs = np.clip(blended, 1e-7, 1.0)
         probs = probs / probs.sum(axis=1, keepdims=True)
 

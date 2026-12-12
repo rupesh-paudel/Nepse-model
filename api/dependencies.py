@@ -17,6 +17,7 @@ import numpy as np
 import pandas as pd
 import torch
 
+from backtest.stock_optimizer import PerStockParameterOptimizer, StockOptimalProfile
 from config.settings import Settings, get_settings
 from data_pipeline.database import ParquetStore
 from features.pipeline import ALL_FEATURE_COLUMNS
@@ -49,11 +50,35 @@ class NepseDataService:
         self._df_cache: dict[str, tuple[float, pd.DataFrame]] = {}
         self._live_signals_cache: tuple[float, pd.DataFrame] | None = None
         self._models_cache: dict[str, Any] | None = None
+        self._stock_profiles_cache: tuple[float, dict[str, StockOptimalProfile]] | None = None
 
     def invalidate_cache(self) -> None:
         """Clear cached Parquet tables and live signals after new CSV ingestion."""
         self._df_cache.clear()
         self._live_signals_cache = None
+        self._stock_profiles_cache = None
+
+    def get_stock_optimal_profiles(
+        self,
+        force_recompute: bool = False,
+    ) -> dict[str, StockOptimalProfile]:
+        """Load or compute per-stock optimized NEPSE parameters with mtime caching."""
+        optimizer = PerStockParameterOptimizer(settings=self.settings)
+        params_path = optimizer.output_path()
+
+        if force_recompute or not params_path.exists():
+            profiles = optimizer.optimize_all(save=True)
+            mtime = params_path.stat().st_mtime
+            self._stock_profiles_cache = (mtime, profiles)
+            return profiles
+
+        mtime = params_path.stat().st_mtime
+        if self._stock_profiles_cache is not None and self._stock_profiles_cache[0] == mtime:
+            return self._stock_profiles_cache[1]
+
+        profiles = PerStockParameterOptimizer.load_profiles(self.settings.processed_data_dir)
+        self._stock_profiles_cache = (mtime, profiles)
+        return profiles
 
     def read_parquet(self, filename: str) -> pd.DataFrame:
         """Read a Parquet artifact with automatic mtime-based invalidation."""

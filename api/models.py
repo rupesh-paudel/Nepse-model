@@ -256,3 +256,157 @@ class CsvUploadResponse(BaseModel):
     live_signals_scored: int | None = None
     latest_date: str | None = None
     message: str
+
+
+# ------------------------------------------------------------------------------
+# 6. Everyday Investor Advisor & Per-Stock Optimized Parameters
+# ------------------------------------------------------------------------------
+class MarketMoodModel(BaseModel):
+    as_of_date: str
+    mood: Literal["BULL", "SIDEWAYS", "BEAR"]
+    mood_title: str
+    mood_guidance: str
+    nepse_index: float
+    change_1d_pct: float
+    change_20d_pct: float
+    trading_week: str
+    stock_daily_limit_pct: float
+    cgt_short_term_pct: float
+    cgt_long_term_pct: float
+    settlement_note: str = "T+2 Settlement (shares & cash settle in 2 trading days)"
+
+
+class StockReasonModel(BaseModel):
+    text: str
+    tone: Literal["POSITIVE", "NEGATIVE"]
+
+
+class StockTunedParametersModel(BaseModel):
+    min_conviction: float
+    min_prob_edge_pct: float
+    target_hold_days: int
+    stop_loss_pct: float
+    take_profit_pct: float
+    recommended_max_allocation_pct: float
+    median_daily_vol_pct: float
+    annualized_vol_pct: float
+    backtest_trades: int
+    backtest_win_rate_pct: float
+    backtest_avg_net_return_pct: float
+    backtest_total_net_return_pct: float
+    backtest_profit_factor: float
+    backtest_max_drawdown_pct: float
+    calibration_source: str
+    analyst_note: str
+
+
+class AdvisorStockCardModel(BaseModel):
+    symbol: str
+    sector: str
+    sector_label: str
+    as_of_date: str
+    current_price: float
+    change_1d_pct: float
+    action: Literal["BUY", "WATCH", "AVOID"]
+    confidence_label: str
+    one_line_summary: str
+    entry_low: float
+    entry_high: float
+    target_price: float
+    target_gain_pct: float
+    stop_loss_price: float
+    stop_loss_pct: float
+    target_hold_days: int
+    risk_level: Literal["LOW", "MEDIUM", "HIGH"]
+    liquidity_label: str
+    is_investable: bool
+    recommended_max_allocation_pct: float
+    backtest_trades: int
+    backtest_win_rate_pct: float
+    backtest_avg_net_return_pct: float
+    tuned_params: StockTunedParametersModel
+    reasons: list[StockReasonModel]
+
+
+class AdvisorOverviewResponse(BaseModel):
+    as_of_date: str
+    data_source: str = "DEMO_MOCK"
+    data_provider: str = "Synthetic NEPSE Demo"
+    synced_at: str | None = None
+    market_mood: MarketMoodModel
+    buy_count: int
+    watch_count: int
+    avoid_count: int
+    available_sectors: list[str]
+    stocks: list[AdvisorStockCardModel]
+
+
+class SimplePricePointModel(BaseModel):
+    date: str
+    close: float
+
+
+class SimpleCompanyBasicsModel(BaseModel):
+    eps: float | None = None
+    pe_ratio: float | None = None
+    book_value: float | None = None
+    pb_ratio: float | None = None
+    npl_pct: float | None = None
+    is_bfi: bool = False
+    valuation_note: str
+
+
+class AdvisorStockDetailResponse(BaseModel):
+    stock: AdvisorStockCardModel
+    basics: SimpleCompanyBasicsModel
+    price_history: list[SimplePricePointModel]
+    active_upper_circuit: float
+    active_lower_circuit: float
+
+
+class InvestmentPlanRequest(BaseModel):
+    symbol: str
+    budget_npr: float = Field(default=100_000.0, gt=0.0, le=100_000_000.0)
+    entry_price: float | None = Field(default=None, gt=0.0)
+    target_price: float | None = Field(default=None, gt=0.0)
+    stop_loss_price: float | None = Field(default=None, gt=0.0)
+
+
+class InvestmentPlanResponse(BaseModel):
+    symbol: str
+    budget_npr: float
+    entry_price: float
+    target_price: float
+    stop_loss_price: float
+    shares: int
+    actual_invested_npr: float
+    unused_cash_npr: float
+    buy_brokerage_npr: float
+    buy_sebon_npr: float
+    buy_dp_npr: float
+    total_buy_fees_npr: float
+    wacc_per_share: float
+    expected_gross_sell_npr: float
+    sell_fees_at_target_npr: float
+    cgt_at_target_npr: float
+    expected_net_profit_npr: float
+    expected_net_return_pct: float
+    max_loss_npr: float
+    max_loss_pct: float
+    small_ticket_warning: bool
+    warning_message: str | None = None
+
+
+class ReoptimizeResponse(BaseModel):
+    status: str
+    stocks_optimized: int
+    message: str
+
+
+class LiveSyncResponse(BaseModel):
+    status: str
+    nepse_index_latest: float
+    latest_trading_date: str
+    symbols_fetched: int
+    equity_ohlcv_rows: int
+    message: str

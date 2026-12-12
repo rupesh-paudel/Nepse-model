@@ -36,6 +36,7 @@ optuna>=3.6.1,<5.0.0
 joblib>=1.4.2,<2.0.0
 
 # --- NEPSE Domain & Calendar Utilities ---
+nepse-data-api>=1.0.0
 nepali-datetime>=1.0.8,<2.0.0
 python-dateutil>=2.9.0,<3.0.0
 pytz>=2024.1

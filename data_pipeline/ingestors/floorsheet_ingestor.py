@@ -33,7 +33,7 @@ class FloorsheetIngestor(BaseIngestor):
     def __init__(
         self,
         min_broker_id: int = 1,
-        max_broker_id: int = 90,
+        max_broker_id: int = 120,
         strict_trading_days: bool = True,
     ) -> None:
         self.min_broker_id = min_broker_id

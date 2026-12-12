@@ -28,8 +28,9 @@ if ($RebuildData) {
     & $VenvPython -c "from features.pipeline import run_phase2; run_phase2()"
     Write-Host "[3/4] Running Phase 3 walk-forward ensemble training..." -ForegroundColor Cyan
     & $VenvPython -m models.train_pipeline
-    Write-Host "[4/4] Running Phase 4 NEPSE T+2 backtest..." -ForegroundColor Cyan
+    Write-Host "[4/4] Running Phase 4 NEPSE T+2 backtest & per-stock optimizer..." -ForegroundColor Cyan
     & $VenvPython -m backtest.run_backtest
+    & $VenvPython -m backtest.stock_optimizer
 }
 
 if (-not (Test-Path (Join-Path $FrontendDir "node_modules"))) {

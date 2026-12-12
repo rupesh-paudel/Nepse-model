@@ -5,6 +5,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from api.routes.advisor import router as advisor_router
 from api.routes.backtest import router as backtest_router
 from api.routes.ingest import router as ingest_router
 from api.routes.market import router as market_router
@@ -39,6 +40,7 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
 
+    app.include_router(advisor_router)
     app.include_router(market_router)
     app.include_router(signals_router)
     app.include_router(scrip_router)

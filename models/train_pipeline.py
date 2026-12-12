@@ -175,9 +175,18 @@ class NepseEnsembleTrainer:
         trainable_global_idx = np.flatnonzero(trainable_mask)
         train_df = full_df.iloc[trainable_global_idx].reset_index(drop=True)
 
+        unique_train_dates = int(train_df["Date"].nunique())
+        total_gap = self.purge_gap_days + self.embargo_days
+        eff_min_train = self.min_train_days
+        eff_n_splits = self.n_splits
+        if unique_train_dates - eff_min_train - total_gap < eff_n_splits * 10:
+            eff_min_train = max(45, int(unique_train_dates * 0.42))
+            avail = max(20, unique_train_dates - eff_min_train - total_gap)
+            eff_n_splits = max(2, min(self.n_splits, avail // 18))
+
         splitter = PurgedWalkForwardSplitter(
-            n_splits=self.n_splits,
-            min_train_days=self.min_train_days,
+            n_splits=eff_n_splits,
+            min_train_days=eff_min_train,
             purge_gap_days=self.purge_gap_days,
             embargo_days=self.embargo_days,
         )

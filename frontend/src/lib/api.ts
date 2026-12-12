@@ -322,3 +322,210 @@ export function formatNPR(value: number): string {
     maximumFractionDigits: 0,
   })}`;
 }
+
+export function formatNPRDecimal(value: number): string {
+  const sign = value < 0 ? "-" : "";
+  const absVal = Math.abs(value);
+  return `${sign}Rs. ${absVal.toLocaleString("en-IN", {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  })}`;
+}
+
+// ------------------------------------------------------------------------------
+// Everyday Investor Advisor Types & API Clients
+// ------------------------------------------------------------------------------
+
+export interface MarketMood {
+  as_of_date: string;
+  mood: "BULL" | "SIDEWAYS" | "BEAR";
+  mood_title: string;
+  mood_guidance: string;
+  nepse_index: number;
+  change_1d_pct: number;
+  change_20d_pct: number;
+  trading_week: string;
+  stock_daily_limit_pct: number;
+  cgt_short_term_pct: number;
+  cgt_long_term_pct: number;
+  settlement_note: string;
+}
+
+export interface StockReason {
+  text: string;
+  tone: "POSITIVE" | "NEGATIVE";
+}
+
+export interface StockTunedParameters {
+  min_conviction: number;
+  min_prob_edge_pct: number;
+  target_hold_days: number;
+  stop_loss_pct: number;
+  take_profit_pct: number;
+  recommended_max_allocation_pct: number;
+  median_daily_vol_pct: number;
+  annualized_vol_pct: number;
+  backtest_trades: number;
+  backtest_win_rate_pct: number;
+  backtest_avg_net_return_pct: number;
+  backtest_total_net_return_pct: number;
+  backtest_profit_factor: number;
+  backtest_max_drawdown_pct: number;
+  calibration_source: string;
+  analyst_note: string;
+}
+
+export interface AdvisorStockCard {
+  symbol: string;
+  sector: string;
+  sector_label: string;
+  as_of_date: string;
+  current_price: number;
+  change_1d_pct: number;
+  action: "BUY" | "WATCH" | "AVOID";
+  confidence_label: string;
+  one_line_summary: string;
+  entry_low: number;
+  entry_high: number;
+  target_price: number;
+  target_gain_pct: number;
+  stop_loss_price: number;
+  stop_loss_pct: number;
+  target_hold_days: number;
+  risk_level: "LOW" | "MEDIUM" | "HIGH";
+  liquidity_label: string;
+  is_investable: boolean;
+  recommended_max_allocation_pct: number;
+  backtest_trades: number;
+  backtest_win_rate_pct: number;
+  backtest_avg_net_return_pct: number;
+  tuned_params: StockTunedParameters;
+  reasons: StockReason[];
+}
+
+export interface AdvisorOverviewResponse {
+  as_of_date: string;
+  data_source: string;
+  data_provider: string;
+  synced_at: string | null;
+  market_mood: MarketMood;
+  buy_count: number;
+  watch_count: number;
+  avoid_count: number;
+  available_sectors: string[];
+  stocks: AdvisorStockCard[];
+}
+
+export interface LiveSyncResponse {
+  status: string;
+  nepse_index_latest: number;
+  latest_trading_date: string;
+  symbols_fetched: number;
+  equity_ohlcv_rows: number;
+  message: string;
+}
+
+export interface SimplePricePoint {
+  date: string;
+  close: number;
+}
+
+export interface SimpleCompanyBasics {
+  eps: number | null;
+  pe_ratio: number | null;
+  book_value: number | null;
+  pb_ratio: number | null;
+  npl_pct: number | null;
+  is_bfi: boolean;
+  valuation_note: string;
+}
+
+export interface AdvisorStockDetailResponse {
+  stock: AdvisorStockCard;
+  basics: SimpleCompanyBasics;
+  price_history: SimplePricePoint[];
+  active_upper_circuit: number;
+  active_lower_circuit: number;
+}
+
+export interface InvestmentPlanRequest {
+  symbol: string;
+  budget_npr: number;
+  entry_price?: number;
+  target_price?: number;
+  stop_loss_price?: number;
+}
+
+export interface InvestmentPlanResponse {
+  symbol: string;
+  budget_npr: number;
+  entry_price: number;
+  target_price: number;
+  stop_loss_price: number;
+  shares: number;
+  actual_invested_npr: number;
+  unused_cash_npr: number;
+  buy_brokerage_npr: number;
+  buy_sebon_npr: number;
+  buy_dp_npr: number;
+  total_buy_fees_npr: number;
+  wacc_per_share: number;
+  expected_gross_sell_npr: number;
+  sell_fees_at_target_npr: number;
+  cgt_at_target_npr: number;
+  expected_net_profit_npr: number;
+  expected_net_return_pct: number;
+  max_loss_npr: number;
+  max_loss_pct: number;
+  small_ticket_warning: boolean;
+  warning_message: string | null;
+}
+
+export interface ReoptimizeResponse {
+  status: string;
+  stocks_optimized: number;
+  message: string;
+}
+
+export async function fetchAdvisorOverview(): Promise<AdvisorOverviewResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/advisor/overview`, {
+    cache: "no-store",
+  });
+  return handleJson<AdvisorOverviewResponse>(res);
+}
+
+export async function fetchAdvisorStockDetail(
+  symbol: string,
+  lookbackDays = 90
+): Promise<AdvisorStockDetailResponse> {
+  const res = await fetch(
+    `${API_BASE_URL}/api/advisor/stock/${encodeURIComponent(symbol)}?lookback_days=${lookbackDays}`,
+    { cache: "no-store" }
+  );
+  return handleJson<AdvisorStockDetailResponse>(res);
+}
+
+export async function calculateInvestmentPlan(
+  payload: InvestmentPlanRequest
+): Promise<InvestmentPlanResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/advisor/calculate`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  return handleJson<InvestmentPlanResponse>(res);
+}
+
+export async function reoptimizeStockParams(): Promise<ReoptimizeResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/advisor/reoptimize`, {
+    method: "POST",
+  });
+  return handleJson<ReoptimizeResponse>(res);
+}
+
+export async function syncLiveNepse(): Promise<LiveSyncResponse> {
+  const res = await fetch(`${API_BASE_URL}/api/advisor/sync-live`, {
+    method: "POST",
+  });
+  return handleJson<LiveSyncResponse>(res);
+}
